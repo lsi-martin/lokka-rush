@@ -60,9 +60,9 @@ export function stairwell(rink,blue){
  let x,z,y,dist,gear
  function reset(){x=0;z=25;y=floor(z);dist=0}
  function near(){return Math.abs(z-cardZ)<1.85}
- function step(dt,forward,right,lift){
+ function step(dt,forward,right,lift,crawl){
   const flying=lift||y>floor(z)+.21
-  const speed=(flying?7:2.7)*dt/Math.max(1,Math.hypot(forward,right))
+  const speed=(flying?7:crawl?1.05:2.7)*dt/Math.max(1,Math.hypot(forward,right))
   const oldX=x,oldZ=z
   // Fly over the glass only when high enough, through the stair opening.
   const next=z-speed*forward
@@ -81,14 +81,14 @@ export function stairwell(rink,blue){
   gear=kit
   kit.attach(player,scene,targets)
  }
- function render(renderer,aspect,owned){
+ function render(renderer,aspect,owned,crawl,dab){
   pickup.visible=rack.visible=!owned
   for(const t of targets)t.visible=owned
   card.visible=ring.visible=!owned
   card.rotation.y=Math.sin(performance.now()*.002)*.55
   card.rotation.x=-.35
   player.position.set(x,y+.02,z)
-  player.pose(dist,false,y>floor(z)+.21,owned&&gear?.selected()>=0);dist=0
+  player.pose(dist,false,y>floor(z)+.21,owned&&gear?.selected()>=0,crawl,dab);dist=0
   camera.aspect=aspect;camera.fov=aspect<.8?76:60;camera.updateProjectionMatrix()
   camera.position.set(x,Math.max(y+3.35,floor(z+4)+1.6),z+4)
   camera.lookAt(x,y+.45,z-1.9)

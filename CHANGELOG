@@ -1,3 +1,14 @@
+lokka-rush (0.2) trixie; urgency=medium
+
+  * Give the driver a detailed 3D model and new movement animations.
+  * Add a front camera view on foot and in flight with V.
+  * Let players land on rooftops and walk or crawl across them.
+  * Add crawling with M and a dab with B, visible to other players.
+  * In split screen, use C and B for Red and M and N for Blue.
+    Blue now uses L to return to the car while on foot.
+
+ -- Vladimir Vassilev <vladimir@lightside-instruments.com>  Fri, 18 Dec 2026 20:37:58 +0100
+
 lokka-rush (0.1) trixie; urgency=medium
 
   * Initial release of Løkka Rush.

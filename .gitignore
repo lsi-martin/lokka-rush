@@ -1,5 +1,10 @@
 node_modules/
 dist/
+/releases/
+
+# Local SSH keys
+/github_lsi
+/github_lsi.pub
 
 # Local session backup and game previews
 /codex/

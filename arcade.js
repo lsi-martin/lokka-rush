@@ -163,5 +163,5 @@ export function arsenal(){
    p.scale.setScalar(active?.77+.055*life[i]:.74)
   })
  }
- return {reset,attach,update,score:()=>hits,cancelThrow:toss.clear,cooling:toss.cooling,active:()=>glow>0||toss.cooling(),selected:()=>selected}
+ return {reset,attach,update,holster:hidden=>{gun.visible=!hidden&&selected>=0},score:()=>hits,cancelThrow:toss.clear,cooling:toss.cooling,active:()=>glow>0||toss.cooling(),selected:()=>selected}
 }

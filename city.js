@@ -1,4 +1,4 @@
-import {registerTrunk} from './pedestrian.js'
+import {registerTrunk,setRoof,registerRoof} from './pedestrian.js'
 import {buildBlaa} from './blaa.js'
 import * as T from 'three'
 import {buildSchool,schoolAnnex} from './school.js'
@@ -111,6 +111,7 @@ export function buildCity(scene){
   const h=Math.min(8,Number(levels)||pick([3,4,5]))*3.15
   const color=new T.Color(pick([0xe8a16e,0xffcf75,0xffe7bc,0xd48574,0xb7daca,0xf7c0a6,0xe3d4b8,0xaac5d3]))
   if(schoolAnnex(p))continue
+  setRoof(p,h)
   const tileData=tile(...p[0]);polygon(p,h,tileData.roof)
   segments([...p,p[0]],(x,z,u,v,d)=>{
    const a=Math.atan2(u,v),X=x+u*d/2,Z=z+v*d/2
@@ -145,7 +146,7 @@ export function buildCity(scene){
   for(let j=0;j<3;j++)box(x+.27,1+j*.17,z,.1,.14,2.55,0xd38148)
  }
  buildBlaa(scene,box,polygon,mesh)
- buildSchool(scene,box)
+ buildSchool(scene,box,registerRoof)
  buildSportsPark(scene,box)
  const tex=facade(),cube=new T.BoxGeometry(),sphere=new T.DodecahedronGeometry(1),mat=new T.MeshLambertMaterial()
  for(const t of tiles.values()){

@@ -1,11 +1,21 @@
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+export {makePedestrian} from './driver.js'
 import data from './map.json'
 import {inMap} from './bounds.mjs'
 import {parkPoint} from './sports.js'
 
 // Index footprints separately from the road-centre driving constraint.
-const cells=new Map()
+const cells=new Map(),roofs=new WeakMap()
+export function setRoof(p,height){roofs.set(p,height)}
+export function roofAt(x,z,padding=0){
+ const cell=cells.get(Math.floor(x/16)*1000+Math.floor(z/16))
+ let top=0
+ if(cell)for(const {p} of cell){
+  const h=roofs.get(p)
+  if(h&&crosses(x,z,p,padding))top=Math.max(top,typeof h==='function'?h(x,z):h)
+ }
+ return top
+}
 function obstacle(p,water=false){
  const xs=p.map(a=>a[0]),zs=p.map(a=>a[1])
  for(let x=Math.floor((Math.min(...xs)-1)/16);x<=Math.floor((Math.max(...xs)+1)/16);x++){
@@ -17,14 +27,16 @@ function obstacle(p,water=false){
  }
 }
 for(const [,p] of data.buildings)obstacle(p)
-obstacle(data.arena)
-obstacle(data.blaa)
+obstacle(data.arena);setRoof(data.arena,10.65)
+obstacle(data.blaa);setRoof(data.blaa,7.25)
 obstacle(data.river,true)
 obstacle([[90,-288],[135,-288],[135,-246],[90,-246]])
-obstacle([[-70,-54.5],[-44,-54.5],[-44,14.5],[-70,14.5]].map(([x,z])=>{
+const hall=[[-70,-54.5],[-44,-54.5],[-44,14.5],[-70,14.5]].map(([x,z])=>{
  const point=parkPoint(x,0,z)
  return [point.x,point.z]
-}))
+})
+obstacle(hall);setRoof(hall,11.405)
+export function registerRoof(p,h){obstacle(p);setRoof(p,h)}
 export function registerTrunk(x,z){
  obstacle([[x-.16,z-.16],[x+.16,z-.16],[x+.16,z+.16],[x-.16,z+.16]])
 }
@@ -55,70 +67,6 @@ export function walkable(x,z,car){
   if(crosses(x,z,p,.27))return false
  }
  return true
-}
-
-export function makePedestrian(blue){
- const person=new T.Group(),body=new T.Group()
- person.add(body)
- const coat=blue?0x1289f5:0xed492c,navy=0x1c273e,skin=0xbb7751,sole=0xf5ecdf
- function part(parent,x,y,z,w,h,l,color,r=.04){
-  const obj=new T.Mesh(new RoundedBoxGeometry(w,h,l,2,r),new T.MeshLambertMaterial({color}))
-  obj.position.set(x,y,z);obj.castShadow=true;parent.add(obj)
-  return obj
- }
- function joint(parent,x,y,z){
-  const j=new T.Group();j.position.set(x,y,z);parent.add(j);return j
- }
- part(body,0,1.18,0,.46,.6,.29,coat,.09)
- part(body,0,.925,0,.43,.09,.3,navy)
- part(body,0,1.48,0,.18,.17,.18,skin)
- part(body,0,1.65,-.02,.29,.34,.29,skin,.1)
- part(body,0,1.69,.065,.31,.21,.18,0x392721,.07)
- part(body,0,1.8,0,.33,.15,.34,navy,.07)
- part(body,0,1.76,-.19,.3,.036,.18,navy)
- part(body,0,1.4,.1,.45,.18,.27,coat,.08)
- part(body,0,1.17,.22,.36,.44,.19,navy,.065)
- part(body,0,1.11,.31,.3,.18,.056,0x354561)
- part(body,0,1.29,.322,.14,.04,.01,0xd0ff42)
- const limbs=[]
- for(const s of [-1,1]){
-  part(body,s*.061,1.666,-.161,.033,.038,.018,navy)
-  part(body,s*.164,1.315,-.009,.052,.32,.325,navy)
-  const arm=joint(body,s*.276,1.38,0),elbow=joint(arm,0,-.29,0)
-  part(arm,0,-.125,0,.145,.335,.17,coat,.066)
-  part(elbow,0,-.115,0,.13,.3,.15,coat,.052)
-  part(elbow,0,-.28,0,.105,.14,.12,skin)
-  const hip=joint(body,s*.117,.91,0),knee=joint(hip,0,-.41,0)
-  part(hip,0,-.18,0,.195,.49,.235,0x324263,.062)
-  part(knee,0,-.178,0,.162,.42,.185,0x2a3854)
-  part(knee,0,-.36,-.05,.188,.145,.31,navy)
-  part(knee,0,-.42,-.05,.192,.056,.32,sole)
-  limbs.push({s,arm,elbow,hip,knee})
- }
- const shade=new T.Mesh(new T.CircleGeometry(.4,20),new T.MeshBasicMaterial({color:0x101628,transparent:true,opacity:.3}))
- shade.rotation.x=-Math.PI/2;shade.position.y=.041;person.add(shade)
- let phase=0
- person.pose=(distance,run,flying=false,aim=false)=>{
-  shade.visible=!flying
-  phase+=distance*(run?2.5:4)
-  const swing=Math.min(1,Math.abs(distance)*180)
-  body.position.y=swing*(.045-.034*Math.cos(2*phase))
-  body.rotation.x=flying?-.34:run&&swing?-.14:0
-  for(const {s,arm,elbow,hip,knee} of limbs){
-   const stride=s*Math.sin(phase)*swing
-   hip.rotation.x=stride*(run?.8:.5)+.09*swing
-   knee.rotation.x=-Math.max(0,s*Math.cos(phase))*swing*(run?1.15:.62)
-   arm.rotation.z=flying?s*1.28:0
-   if(aim&&s===1){
-    arm.rotation.set(1.03,0,0);elbow.rotation.x=.81
-    continue
-   }
-   arm.rotation.x=-stride*(run?.83:.5)-.13
-   elbow.rotation.x=.26+(run?.92:.15)*swing
-  }
- }
- person.visible=false
- return person
 }
 
 // Cache the walking map at two pixels per metre. The HUD clips and rotates it.

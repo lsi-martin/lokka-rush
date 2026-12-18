@@ -40,7 +40,7 @@ The [football pitch](https://www.oslo.kommune.no/natur-kultur-og-fritid/idrett/i
 
 Park at Grünerhallen, press **E** to get out and walk into a marked entrance. For a shortcut use the hockey option in the solo pause menu or open [the entrance](http://localhost:8080/#hockey). Walk forward or press **E** at the door.
 
-Walk down the stairs with **W**. Press **E** beside the lime key card to unlock flight until the race restarts. Hold **Space** to rise and release to descend. Move with **WASD**. Walk to the bottom, land on the ice or choose **Play hockey** to start a match. Use **Escape** to go outside and fly around Oslo. Above 28 m you can cross rooftops. Move over open ground to land. Split-screen player two uses **O** to pick up the card and **Enter** to fly.
+Walk down the stairs with **W**. Press **E** beside the lime key card to unlock flight until the race restarts. Hold **Space** to rise and release to descend. Move with **WASD**. Walk to the bottom, land on the ice or choose **Play hockey** to start a match. Use **Escape** to go outside and fly around Oslo. Fly above a roof and release **Space** to land on it. Walk or crawl across the roof and hold **Space** to lift off again. Split-screen player two uses **O** to pick up the card and **Enter** to fly.
 
 The same pickup gives you a rifle, a minigun and a grenade. Press **U** to throw the grenade and clear all three targets. It recharges in 1.6 seconds. Tap **A** for a rifle shot or hold **Y** for rapid fire. Hold **A** to move left as usual. On the stairs, shots automatically aim at the highlighted plate. One rifle shot or five minigun hits clears it. Outdoor shots are visual effects. Weapons stay holstered during hockey and driving. Split-screen player two uses **J** for the rifle, **I** for the minigun and **K** for grenades.
 
@@ -66,6 +66,8 @@ The car uses the BMW X3 mesh and textures supplied in martin-game/assets/bmw-x3.
 
 ## Exploring on foot
 
-Press **E** or tap **Exit car**. A moving X3 brakes before the driver steps out. Use W/S or Up/Down to walk forward and backward, A/D or Left/Right to turn, and hold Shift to run. Walk back beside the car and press E to enter. The compass shows the distance and direction to the parked car. R returns you directly to your X3 from anywhere on foot. In split screen, Red uses E, left Shift and R. Blue uses O, right Shift and M.
+Press **E** or tap **Exit car**. A moving X3 brakes before the driver steps out. Use W/S or Up/Down to walk forward and backward, A/D or Left/Right to turn, and hold Shift to run. Walk back beside the car and press E to enter. Hold **V** on foot or in flight to see the driver from the front. The compass shows the distance and direction to the parked car. R returns you directly to your X3 from anywhere on foot. In split screen, Red uses E, left Shift and R. Blue uses O, right Shift and L on foot. M still resets the blue car while driving.
+
+Press **M** to get down on your hands and knees. Hold **Up** or **W** to crawl forward and press **M** again to stand. Press **B** to dab. In split screen Red uses **C** and **B** for crawl and dab, and Blue uses **M** and **N**.
 
 Walking is available in solo, split-screen and network play. Gates only count in a car, and a race clock that has already started keeps running. Entering a car or returning to it keeps your gate progress.

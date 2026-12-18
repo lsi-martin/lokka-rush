@@ -7,7 +7,7 @@ import {hockeyView} from './hockey.js'
 import {parkPoint,entrances} from './sports.js'
 import {inMap} from './bounds.mjs'
 import mapData from './map.json'
-import {makePedestrian,walkable,drawWalkingMap} from './pedestrian.js'
+import {makePedestrian,walkable,roofAt,drawWalkingMap} from './pedestrian.js'
 import {makeCar} from './car.js'
 
 const $=q=>document.querySelector(q),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,240)
@@ -64,6 +64,15 @@ function driver(root,id){
  const button=$('.door')
  let stairs,onSteps=false,card=false,altitude=0
  let hockey,inside=false,remoteInside=false,shot=false,exitPoint
+ let crawl=false,dabTime=0
+ const airborne=()=>altitude>0&&altitude>roofAt(x,z)+.001
+ function gesture(dab){
+  if(!parked||inside&&!onSteps||finished)return
+  if(dab){dabTime=1.45;crawl=false}
+  else{crawl=!crawl;dabTime=0}
+  dirty=true
+ }
+ function dabPose(){return clamp(Math.min(1.45-dabTime,dabTime)*5,0,1)}
  const kit=arsenal()
  let launch=false,rifle=false,burst=false,touchMini=false,tapStart=null
  const armed=()=>card&&parked&&(!inside||onSteps)
@@ -94,7 +103,9 @@ function driver(root,id){
   if(!armed())return
   if(onSteps)stairs.equip(kit)
   else kit.attach(person,scene,null)
-  kit.update(dt,rifle,burst||touchMini||keys.has(secondSeat()?'KeyI':'KeyY'),launch)
+  const busy=crawl||dabTime>0
+  kit.update(dt,!busy&&rifle,!busy&&(burst||touchMini||keys.has(secondSeat()?'KeyI':'KeyY')),!busy&&launch)
+  kit.holster(busy)
   launch=rifle=burst=false
  }
  function closestDoor(){
@@ -102,7 +113,7 @@ function driver(root,id){
   return entrances.find(d=>Math.hypot(x-d.point.x,z-d.point.z)<7)
  }
  function atEntrance(){
-  altitude=0
+  altitude=0;crawl=false;dabTime=0
   const p=parkPoint(54,0,-59),ahead=parkPoint(54,0,-60)
   parked={x:p.x,z:p.z,yaw:Math.atan2(ahead.x-p.x,p.z-ahead.z)}
   const a=parkPoint(46,0,-59),b=entrances[0].point
@@ -130,7 +141,7 @@ function driver(root,id){
  }
  function playHockey(){
   releaseControls()
-  onSteps=false;shot=false
+  onSteps=false;shot=false;crawl=false;dabTime=0
   root.classList.remove('stairs')
   $('.cardAction').hidden=$('.skipStairs').hidden=true
   $('.hockeyShot').disabled=false
@@ -172,7 +183,7 @@ function driver(root,id){
  function returnToCar(){
   kit.cancelThrow()
   clearFire()
-  altitude=0
+  altitude=0;crawl=false;dabTime=0
   x=parked.x;z=parked.z;yaw=camYaw=parked.yaw
   parked=null;speed=steer=stride=0
   dirty=true
@@ -215,19 +226,29 @@ function driver(root,id){
  const lifting=()=>card&&keys.has(mode==='split'&&id?'Enter':'Space')
  function walk(dt,acc,dir){
   if(card){
-   // Stay above the roofline until there is clear ground below.
-   const min=altitude>=28&&!walkable(x,z,parked)?28:0
-   altitude=clamp(altitude+dt*(lifting()?11:-9),min,48)
+   const roof=roofAt(x,z)
+   const floor=roof||(!walkable(x,z,parked)?Math.min(roofAt(x,z,.28)||28,altitude):0)
+   altitude=clamp(altitude+dt*(lifting()?11:-9),floor,48)
   }
   sprinting=keys.has(mode==='split'&&id?'ShiftRight':'ShiftLeft')||(mode!=='split'&&keys.has('ShiftRight'))
   yaw+=dir*dt*2.7
   camYaw+=angle(yaw-camYaw)*Math.min(1,dt*12)
-  const step=acc*dt*(altitude?14:sprinting?5.6:2.25)
+  const flying=airborne()
+  const step=acc*dt*(flying?14:crawl?1.05:sprinting?5.6:2.25)
   const a=x+Math.sin(yaw)*step,b=z-Math.cos(yaw)*step
   const ox=x,oz=z
-  const clear=(u,v)=>altitude>=28?inMap(u,v):walkable(u,v,parked)
+  const clear=(u,v)=>{
+   if(!inMap(u,v))return false
+   const h=roofAt(u,v,.28)
+   if(h)return altitude>0&&h<=altitude+.09
+   return altitude>=28||walkable(u,v,parked)
+  }
   if(clear(a,z))x=a
   if(clear(x,b))z=b
+  if(!flying&&altitude){
+   const next=roofAt(x,z)
+   if(next&&Math.abs(next-altitude)<.1)altitude=next
+  }
   stride+=Math.sign(acc)*Math.hypot(x-ox,z-oz)
   const door=closestDoor()
   if(door&&Math.hypot(x-door.point.x,z-door.point.z)<1.6)enterIce(door)
@@ -261,7 +282,7 @@ function reset(){
 }
 
 function restart(){
- leaveIce();remoteInside=false;card=false;altitude=0;clearFire();kit.reset()
+ leaveIce();crawl=false;dabTime=0;remoteInside=false;card=false;altitude=0;clearFire();kit.reset()
  car.paint(mode==='solo'?0x252a31:id?0x007af5:0xed321c)
  finished=running=false;time=index=0
  nextGate();reset()
@@ -272,13 +293,14 @@ function restart(){
 $('.pause').onclick=menu
 const held=(k,a)=>(mode!=='split'||!id)&&keys.has('Key'+k)||(mode!=='split'||id)&&keys.has('Arrow'+a)
 function drive(dt){
+ dabTime=Math.max(0,dabTime-dt)
  const tapping=tapStart!==null&&!secondSeat()&&performance.now()-tapStart<180
  const left=tapping?mode!=='split'&&keys.has('ArrowLeft'):held('A','Left')
  const acc=held('W','Up')-held('S','Down'),dir=held('D','Right')-left
  if(inside){
   if(mode!=='solo')time+=dt
   if(onSteps){
-   if(stairs.step(dt,acc,dir,lifting()))playHockey()
+   if(stairs.step(dt,acc,dir,lifting(),crawl))playHockey()
    else fire(dt)
    return
   }
@@ -397,7 +419,7 @@ function minimap(){
 function place(){
  person.visible=!!parked&&!inside&&!remoteInside
  if(parked){
-  person.position.set(x,.03+altitude,z);person.rotation.y=-yaw;person.pose(stride,sprinting,altitude>0,kit.selected()>=0)
+  person.position.set(x,.03+altitude,z);person.rotation.y=-yaw;person.pose(stride,sprinting,airborne(),kit.selected()>=0,crawl,dabPose())
   stride=0
   car.position.set(parked.x,0,parked.z);car.rotation.y=-parked.yaw
  }else{
@@ -424,7 +446,7 @@ function render(){
   $('.arsenal span').textContent=onSteps?'Hits '+kit.score():''
  }
  if(onSteps){
-  stairs.render(renderer,width/innerHeight,card)
+  stairs.render(renderer,width/innerHeight,card,crawl,dabPose())
   $('.hockeyMessage').textContent=card?'Flight unlocked  •  Hold '+flyKey:'Walk down to collect your gear'
   $('.hockeyHint').textContent=(secondPlayer?'Arrows':'WASD / arrows')+' to move  •  Reach the ice to play'
   $('.leaveIce').textContent='Go outside'
@@ -452,7 +474,8 @@ function render(){
  $('.enterHall').textContent=(blue?'O':'E')+' · Play hockey'
  button.hidden=finished||!!door||(!parked&&altitude>0)
  const far=parked&&distanceToCar()>3.4
- button.textContent=blocked?'Move to an open spot':far?(blue?'M':'R')+' · Return to X3':(blue?'O':'E')+' · '+(parked?'Enter X3':parking?'Cancel stop':'Exit car')
+ $('.footInfo small').textContent=dabTime?'DAB':airborne()?'FLYING':crawl?'CRAWLING':altitude?'ON ROOF':'ON FOOT'
+ button.textContent=blocked?'Move to an open spot':far?(blue?'L':'R')+' · Return to X3':(blue?'O':'E')+' · '+(parked?'Enter X3':parking?'Cancel stop':'Exit car')
  $('.footInfo').hidden=!parked
  if(parked){
   const bearing=angle(Math.atan2(parked.x-x,z-parked.z)-camYaw)
@@ -464,17 +487,23 @@ function render(){
   const back=7.85+altitude*.13
   camera.position.set(x-dx*back,altitude+3.4+altitude*.19,z-dz*back)
   camera.lookAt(x+dx*7,altitude+1.08,z+dz*7)
- }else if(altitude>0){
+ }else if(parked&&keys.has('KeyV')){
+  // Hold V for a reverse view, keeping the camera clear of nearby walls.
+  let front=.42
+  while(front<1.48&&(altitude>3||walkable(x+dx*(front+.1),z+dz*(front+.1))))front+=.1
+  camera.position.set(x+dx*front,altitude+(crawl?.78:1.6),z+dz*front)
+  camera.lookAt(x,altitude+(crawl?.42:1.34),z)
+ }else if(airborne()){
   const back=4+altitude*.13
   camera.position.set(x-dx*back,altitude+3+altitude*.14,z-dz*back)
   camera.lookAt(x+dx*2,altitude+.65,z+dz*2)
  }else if(parked){
   let back=.5
-  const limit=door?Math.min(4.6,Math.hypot(x-door.point.x,z-door.point.z)-.7):4.6
-  while(back<limit&&walkable(x-dx*(back+.2),z-dz*(back+.2)))back+=.2
+  const limit=door?Math.min(3.45,Math.hypot(x-door.point.x,z-door.point.z)-.7):3.45
+  while(back<limit&&(altitude?roofAt(x-dx*(back+.2),z-dz*(back+.2))<=altitude+.7:walkable(x-dx*(back+.2),z-dz*(back+.2))))back+=.2
   const near=Math.hypot(parked.x-x,parked.z-z)<6
-  camera.position.set(x-dx*back,near?2.95:2.55,z-dz*back)
-  camera.lookAt(x+dx*1.65,1.06,z+dz*1.65)
+  camera.position.set(x-dx*back,altitude+(crawl?1.38:near?2.36:2.08),z-dz*back)
+  camera.lookAt(x+dx*.7,altitude+(crawl?.49:1.01),z+dz*.7)
  }else{
  let back=7.85
  while(back>2.5&&nearest(x-back*dx,z-back*dz).d>5.3)back-=.5
@@ -500,13 +529,13 @@ function render(){
  minimap()
 }
 
-return {car,root,gate,place,render,restart,drive,toggleCar,atEntrance,shoot,leaveIce,weaponKey,clearFire,
+return {car,root,gate,gesture,place,render,restart,drive,toggleCar,atEntrance,shoot,leaveIce,weaponKey,clearFire,
  firing:()=>armed()&&(kit.active()||launch||rifle||burst||touchMini),
  reset(){if(!finished&&!inside){if(parked)returnToCar();else reset()}},
- state:()=>({x,z,yaw,index,time,finished,running,parked,altitude,onSteps,inside:inside||remoteInside}),
+ state:()=>({x,z,yaw,index,time,finished,running,parked,altitude,crawl,dabTime,onSteps,inside:inside||remoteInside}),
  follow(m,dt){
   const changed=!!parked!==!!m.parked
-  altitude=m.altitude||0
+  altitude=m.altitude||0;crawl=!!m.crawl;dabTime=m.dabTime||0
   parked=m.parked||null;remoteInside=!!m.inside
   const f=changed||Math.hypot(m.x-x,m.z-z)>7?1:1-Math.exp(-dt*22)
   if(parked&&!changed){
@@ -603,7 +632,19 @@ onkeydown=e=>{
  if(!e.repeat&&e.code==='KeyE')drivers[seat].toggleCar()
  if(!e.repeat&&e.code==='KeyO'&&mode==='split')drivers[1].toggleCar()
  if(!e.repeat&&e.code==='KeyR')drivers[seat].reset()
- if(!e.repeat&&e.code==='KeyM'&&mode==='split')drivers[1].reset()
+ if(!e.repeat){
+  if(e.code==='KeyB')drivers[seat].gesture(true)
+  if(e.code==='KeyM'){
+   if(mode!=='split')drivers[seat].gesture(false)
+   else if(drivers[1].state().parked)drivers[1].gesture(false)
+   else drivers[1].reset()
+  }
+  if(mode==='split'){
+   if(e.code==='KeyC')drivers[0].gesture(false)
+   if(e.code==='KeyN')drivers[1].gesture(true)
+   if(e.code==='KeyL')drivers[1].reset()
+  }
+ }
  if(['Space','Enter'].includes(e.code)||e.code.startsWith('Arrow'))e.preventDefault()
  keys.add(e.code);dirty=true
 }
@@ -816,7 +857,7 @@ function frame(now){
   return
  }
  const online=mode==='network'&&round>0
- if((!dialog.open||online)&&(dirty||mode!=='solo'||drivers[0].state().inside||drivers[0].state().running||(drivers[0].state().parked&&(keys.size||drivers[0].state().altitude||drivers[0].firing())))){
+ if((!dialog.open||online)&&(dirty||mode!=='solo'||drivers[0].state().inside||drivers[0].state().running||(drivers[0].state().parked&&(keys.size||drivers[0].state().dabTime||drivers[0].state().altitude||drivers[0].firing())))){
   dirty=false
   let dt=Math.min(.5,Math.max(0,elapsed-countdown))
   countdown=Math.max(0,countdown-elapsed)

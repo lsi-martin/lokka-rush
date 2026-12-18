@@ -76,7 +76,7 @@ function elevation(width,height,count,kind){
  },Math.round(width*60),Math.round(height*60))
 }
 
-export function buildSchool(scene,cityBox){
+export function buildSchool(scene,cityBox,registerRoof){
  const group=new T.Group(),theta=.014,cs=Math.cos(theta),sn=Math.sin(theta)
  group.position.set(schoolX,0,schoolZ);group.rotation.y=theta;scene.add(group)
  const stone=0xe0c9a6,slate=0x414959,iron=0x24323c
@@ -116,6 +116,17 @@ export function buildSchool(scene,cityBox){
   }
   const band=(y,t,b,c)=>box(x,y,z,w+b,t,d+b,c)
   band(h,.21,.58,slate);band(h-.25,.29,.43,stone)
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{
+   const u=x+i*w/2,v=z+j*d/2
+   return [schoolX+cs*u+sn*v,schoolZ+cs*v-sn*u]
+  })
+  registerRoof(corners,(X,Z)=>{
+   const u=Math.abs((X-schoolX)*cs-(Z-schoolZ)*sn-x)
+   const v=Math.abs((X-schoolX)*sn+(Z-schoolZ)*cs-z)
+   const a=w/2+.22,b=d/2+.22
+   const rise=tower?2.05*(1-Math.max(u/a,v/b)):2.45*Math.min(a-u,b-v)/Math.min(a,b)
+   return h+(shed?.105:Math.max(.105,rise))
+  })
   if(shed)return
   for(const y of [1.53,5.79,13.81]){
    band(y-.14,.11,.19,0x774531);band(y,.23,.35,stone)

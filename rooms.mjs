@@ -71,7 +71,7 @@ export function attachRooms(server,lan=false){
     const car=m.parked
     if(car&&(![car.x,car.z,car.yaw].every(Number.isFinite)||!inMap(car.x,car.z)||index===10))return
     const parked=car?{x:car.x,z:car.z,yaw:car.yaw}:null
-    send(room.players[1-seat],{type:'move',x,z,yaw,index,parked,altitude:Number.isFinite(m.altitude)?Math.max(0,Math.min(48,m.altitude)):0,inside:!!parked&&m.inside===true})
+    send(room.players[1-seat],{type:'move',x,z,yaw,index,parked,crawl:!!parked&&m.crawl===true,dabTime:parked&&Number.isFinite(m.dabTime)?Math.max(0,Math.min(1.45,m.dabTime)):0,altitude:Number.isFinite(m.altitude)?Math.max(0,Math.min(48,m.altitude)):0,inside:!!parked&&m.inside===true})
     if(index===10&&Date.now()>=room.start){
      room.times[seat]=(Date.now()-room.start)/1000
      room.players.forEach(p=>send(p,{type:'results',times:room.times}))
