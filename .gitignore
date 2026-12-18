@@ -1,0 +1,8 @@
+node_modules/
+dist/
+
+# Local session backup and game previews
+/codex/
+/*-preview.png
+/host-screen.png
+/x3-split.png

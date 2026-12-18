@@ -1,0 +1,10 @@
+lokka-rush (0.1) trixie; urgency=medium
+
+  * Initial release of Løkka Rush.
+  * Explore Grünerløkka on foot or in a BMW X3 in a 3D city based on OpenStreetMap.
+  * Race solo, in split screen or over a local network.
+  * Play hockey at Grünerhallen with six difficulty levels.
+  * Collect arcade weapons and unlock flight on foot or in the car.
+  * Play offline with the standalone HTML file.
+
+ -- Vladimir Vassilev <vladimir@lightside-instruments.com>  Fri, 18 Dec 2026 17:47:34 +0100

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Løkka Rush • Oslo</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><div class="brand"><i></i>LØKKA<b>RUSH</b></div><div class="place">GRÜNERLØKKA &nbsp; / &nbsp; OSLO</div></header>
+<button id="multi">+  Two players</button>
+<div id="hostIP" hidden></div>
+<div class="hud"><section id="stats"><div><small>TIME TRIAL</small><strong id="time">00:00.00</strong></div><div><small>GATES</small><strong><b id="count">00</b><em> / 10</em></strong></div><button class="pause" aria-label="Pause">Ⅱ</button></section>
+<button class="door">E · Exit car</button><div class="footInfo" hidden><small>ON FOOT</small><span></span></div>
+<div id="target"><div id="distance"></div><div id="arrow">➜</div></div>
+<aside><canvas id="map" width="400" height="400"></canvas><div id="street">Markveien</div></aside>
+<div id="dial"><svg viewBox="0 0 180 180"><g fill="none" stroke-width="8" transform="rotate(135 90 90)"><circle cx="90" cy="90" r="78" stroke="#465160" stroke-dasharray="368 500"/><circle id="rpm" cx="90" cy="90" r="78" stroke="#ceff39" stroke-dasharray="6 500"/></g></svg><div id="speed">0</div><small>KM/H</small><b id="gear">N</b></div>
+<nav><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button><button data-k="KeyR">R</button><button data-k="KeyS">▼</button><button data-k="KeyW">▲</button></nav>
+<button class="enterHall">Play hockey</button>
+<button class="fly" data-k="Space" hidden>Hold Space · Fly</button>
+<div class="arsenal" hidden><button class="rifle">A · Rifle</button><span></span><button class="mini">Y · Minigun</button><button class="grenade">U · Grenade</button></div>
+<div class="hockeyUI">
+ <section class="difficulty" hidden>
+  <div class="difficultyPanel">
+   <small>GRÜNERHALLEN &nbsp; / &nbsp; FIRST TO 3</small>
+   <h2>Choose difficulty</h2>
+   <div class="levelChoices"></div>
+   <button class="cancelLevel">Leave ice</button>
+  </div>
+ </section>
+ <div class="hockeyScore"></div><div class="levelName"></div>
+ <button class="cardAction" hidden></button><button class="skipStairs" hidden>Play hockey</button>
+ <button class="leaveIce">Leave ice</button>
+ <div class="hockeyMessage"></div>
+ <button class="rematch">Play again</button>
+ <div class="hockeyHint"></div>
+ <div class="iceTouch"><button data-ice="KeyA">◀</button><button data-ice="KeyW">▲</button><button data-ice="KeyS">▼</button><button data-ice="KeyD">▶</button><button class="hockeyShot" data-ice="Space">Shoot</button></div>
+</div>
+<div class="rival"></div>
+</div>
+<a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a>
+<footer><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span><span><kbd>SPACE</kbd> Handbrake</span><span><kbd>R</kbd> Reset</span></footer>
+<div id="signal"></div>
+<section id="landmarkView" hidden>
+<small>BIRKELUNDEN  •  OSLO</small>
+<div>Grünerløkka skole</div>
+<button id="viewAngle">Aerial view</button>
+<button id="atHall">Go to entrance</button><button id="backToRace">Back to race</button>
+</section>
+<dialog><small>GRÜNERLØKKA • TIME TRIAL</small><h1></h1><div id="menuIP" hidden></div><p></p><div id="codePanel" hidden><small>JOIN CODE</small><strong id="roomCode"></strong></div>
+<form id="joinForm" hidden>
+<input id="joinCode" aria-label="Six-letter join code" placeholder="ABCDEF" maxlength="6" pattern="[A-Za-z]{6}" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button id="join">Join race</button>
+</form>
+<div id="links"></div>
+<button id="split">Split screen</button>
+<button id="host">Host race</button>
+<button id="go">Start race</button>
+<button id="driveBlaa">Drive to Blå</button><button id="venue">View Blå</button><button id="toIce">Hockey entrance</button><button id="pitch">Dælenenga</button><button id="hall">Grünerhallen</button><button id="visit">View school</button><button id="resume">Resume</button><button id="restart">Restart race</button><button id="exit">Leave race</button></dialog>
+<script type="module" src="/main.js"></script></body></html>
